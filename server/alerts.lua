@@ -21,6 +21,20 @@ local DEAD <const> = sharedConfig.deathState.DEAD
 local autoSentFor = {}
 ---@type table<integer, integer> source -> os.time() of their last distress call
 local lastDistress = {}
+---@type table<integer, integer> source -> os.time() of their last automatic call
+local lastAuto = {}
+
+---A street name comes from the player's game and ends up on a medic's screen, so it is cut down
+---to plain characters here: letters, digits, spaces and a little punctuation. Nothing a screen
+---could read as markup gets through.
+---@param street any
+---@return string? clean nil when there is nothing usable
+local function cleanStreet(street)
+    if type(street) ~= 'string' then return nil end
+
+    local clean = street:gsub("[^%w%s,%.%-']", ''):gsub('%s+', ' '):sub(1, 80)
+    return clean:find('%w') and clean or nil
+end
 
 ---@param source integer
 ---@param text string
@@ -57,10 +71,10 @@ local function raise(source, state, distress, street)
         return exports.dps_core:Dispatch({
             domain = 'ems',
             code = distress and '10-33' or '10-52',
-            type = distress and 'Distress call' or dead and 'Person unresponsive' or 'Person down',
+            type = distress and locale('dps.call_distress') or dead and locale('dps.call_unresponsive') or locale('dps.call_down'),
             -- A distress call or a body that has stopped moving is the most urgent.
             priority = (distress or dead) and 1 or 2,
-            location = type(street) == 'string' and street:sub(1, 80) or nil,
+            location = cleanStreet(street),
             -- A plain table: a vector does not survive the trip to every dispatch board.
             coords = { x = coords.x, y = coords.y, z = coords.z },
             ttl = config.ttl,
@@ -86,7 +100,14 @@ RegisterNetEvent('dps_medical:server:downed', function(street)
     -- One automatic call for going down and one for dying. Asking again changes nothing.
     if not state or autoSentFor[src] == state then return end
 
+    -- Dying straight after going down is one event with two calls, and both go out. Anything
+    -- else has to wait: a player who keeps going down and getting up cannot fill the board.
+    local now = os.time()
+    local dyingAfterDown = state == DEAD and autoSentFor[src] == LAST_STAND
+    if not dyingAfterDown and now - (lastAuto[src] or 0) < config.minGap then return end
+
     autoSentFor[src] = state
+    lastAuto[src] = now
     raise(src, state, false, street)
 end)
 
@@ -102,21 +123,21 @@ RegisterNetEvent('dps_medical:server:distress', function(street)
     local wait = config.distressCooldown - (now - (lastDistress[src] or 0))
 
     if wait > 0 then
-        return tell(src, ('You already called for help. Try again in %d seconds.'):format(wait), 'error')
+        return tell(src, locale('dps.distress_wait', wait), 'error')
     end
 
     lastDistress[src] = now
 
     if not raise(src, state, true, street) then
-        return tell(src, 'Your call could not be sent.', 'error')
+        return tell(src, locale('dps.distress_failed'), 'error')
     end
 
     local medics = medicsOnDuty()
 
     if medics > 0 then
-        tell(src, ('Your call went out. Medics on duty: %d.'):format(medics), 'success')
+        tell(src, locale('dps.distress_sent', medics), 'success')
     else
-        tell(src, 'Your call went out, but no medics are on duty.', 'inform')
+        tell(src, locale('dps.distress_sent_none'), 'inform')
     end
 end)
 
@@ -131,4 +152,5 @@ end)
 AddEventHandler('playerDropped', function()
     autoSentFor[source] = nil
     lastDistress[source] = nil
+    lastAuto[source] = nil
 end)

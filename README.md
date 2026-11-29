@@ -59,7 +59,24 @@ the player black out.
 | Downed | On the ground and bleeding out. Can be saved. |
 | Dead | Gone. Respawns at a hospital. |
 
-A downed player has about six minutes before they die. The time is a setting.
+### The server keeps the clocks
+
+A player's own game draws the downed and dead screens. The server keeps the time.
+
+| Clock | Time | Rule |
+|---|---|---|
+| Downed | 6 minutes | When it runs out, the player dies. A game cannot stretch it. |
+| Respawn allowed | 3 minutes after dying | Before that, a respawn is refused. The player is shown the time left. |
+| Respawn forced | 10 minutes after dying | The server respawns the player itself. |
+
+- **Nobody gets up unless the server said so.** A game that reports "alive" with no revive or
+  respawn behind it is put straight back to downed or dead.
+- A character saved downed or dead starts its wait again when it loads. Logging out does not
+  skip the wait.
+- A respawned player wakes at the nearest of three points, outside the Pillbox, Sandy Shores and
+  Paleto Bay medical buildings. The list is in `config/server.lua`.
+
+All three times are set in one place, `config/shared.lua`.
 
 ### Crawling while downed
 
@@ -78,7 +95,11 @@ The movement is the base game's own injured crawl, so other players see it with 
 
 - When a player goes down, a call goes to the medical dispatch board by itself.
 - If they then die, a second call goes out at top priority.
-- The call carries the street and a position for a waypoint.
+- The call carries the street and a position for a waypoint. The position is the server's own.
+  The street name comes from the player's game, so it is cut down to plain letters and digits
+  before it reaches a screen.
+- A player who keeps going down and getting up cannot fill the board: there is a wait of 30
+  seconds between automatic calls for one player.
 - A downed player is shown which keys they have.
 
 A key for the downed player to send a distress call themselves is built in and **off by
@@ -112,7 +133,7 @@ It also works with the heal button in the txAdmin menu.
 |---|---|---|
 | W (hold) | Downed | Crawl |
 | A, D | Crawling | Turn |
-| E (hold) | Dead | Respawn |
+| E (hold) | Dead, once the wait is over | Respawn |
 
 There is no key to call for help by default. See "Calls to medics".
 
@@ -120,17 +141,23 @@ There is no key to call for help by default. See "Calls to medics".
 
 | File | What is in it |
 |---|---|
-| `config/client.lua` | Bleeding speed and damage, how long a player is downed and dead, how injuries are caused and by which weapons, crawling, the key hint |
-| `config/server.lua` | Calls to medics: on or off, the wait between distress calls, how long a call stays on the board |
-| `config/shared.lua` | The body parts, the injury levels and the bleeding levels |
+| `config/shared.lua` | **The clocks.** Also the body parts, the injury levels and the bleeding levels. |
+| `config/client.lua` | Bleeding speed and damage, how injuries are caused and by which weapons, crawling, the key hint |
+| `config/server.lua` | Calls to medics, and the respawn points |
 
 The settings most often changed:
 
 ```lua
--- config/client.lua
-laststandReviveInterval = 360,   -- seconds a player is downed before they die
-deathTime = 300,                 -- seconds dead before respawn is forced
+-- config/shared.lua
+timers = {
+    lastStand = 360,             -- seconds a player is downed before they die
+    respawnAllowed = 180,        -- seconds dead before they may respawn
+    respawnForced = 600,         -- seconds dead before the server respawns them
+},
+```
 
+```lua
+-- config/client.lua
 crawl = {
     enabled = true,
     bleedPerSecond = 0.6,        -- extra time used up for each second of crawling. 0 makes it free.
@@ -145,6 +172,7 @@ alerts = {
     distress = false,            -- a key for the downed player to call for help. Off by default.
     distressCooldown = 45,       -- seconds between distress calls, when the key is on
     ttl = 600,                   -- seconds a call stays on the board
+    minGap = 30,                 -- least seconds between automatic calls for one player
 },
 ```
 
@@ -156,7 +184,6 @@ full plan, with the reasons, is in
 
 | Stage | What it adds |
 |---|---|
-| Server clocks | The server, not the player's game, decides when a player is down and when they may respawn |
 | The downed flow | **Knocked out** as its own state: a punch puts you out cold, a bullet puts you down. No death screen: the edges of the screen close in, the colour drains, and a heartbeat that slows is the timer. Calling for help by reaching for your phone or shouting. |
 | The ambulance job | Medics can stabilise a patient in the field. Hospital staff admit, treat and bill. Duty, vehicles, beds and check in. Built from the Qbox ambulance job, folded into this script. |
 | Who can do what | Every action is a named ability given to a job or a rank. Field medics and fire medics stabilise and transport. Police can stabilise. Only hospital staff heal. |
@@ -203,10 +230,11 @@ Events it fires when a player goes down, dies or is revived keep their `qbx_medi
 
 - **A medic cannot yet treat another player.** Only the staff commands revive and heal. That
   comes with the ambulance job.
-- **The player's own game reports its state.** Whether a player is down, bleeding or dead is set
-  by their game and copied by the server, as in the Qbox original. The server clocks stage
-  changes that.
-- **Respawn has no wait on the server.** A dead player can hold E to respawn at once.
+- **A player's own game still reports going down.** The server now holds the clocks and decides
+  who may get up and when. But taking damage, which limb is hurt, and the moment a player first
+  goes down are still reported by their game, as in the Qbox original. A changed game that never
+  reports going down is not caught. Closing that means the server tracking damage itself.
+- **Respawning is free** and keeps the player's items. Hospital bills come with the ambulance job.
 - **Nothing on screen tells a player they are down**, beyond a hint listing their keys. The downed
   flow stage replaces that.
 

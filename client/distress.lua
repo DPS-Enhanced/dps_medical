@@ -38,26 +38,35 @@ local function showHint()
     hintShown = true
 
     CreateThread(function()
-        local shownFor
+        local shown
 
         while DeathState ~= ALIVE do
-            if shownFor ~= DeathState then
-                shownFor = DeathState
+            local lines = {}
 
-                local lines = {}
+            if distressKey then
+                lines[#lines + 1] = locale('dps.hint_call', distressKey)
+            end
 
-                if distressKey then
-                    lines[#lines + 1] = ('[%s] Call for help'):format(distressKey)
-                end
+            if DeathState == LAST_STAND then
+                lines[#lines + 1] = locale('dps.hint_crawl')
+                lines[#lines + 1] = locale('dps.hint_turn')
+            else
+                -- The server holds the wait. This shows the player how long is left.
+                local wait = RespawnWait()
 
-                if DeathState == LAST_STAND then
-                    lines[#lines + 1] = '[W] Hold to crawl'
-                    lines[#lines + 1] = '[A] [D] Turn'
+                if wait > 0 then
+                    lines[#lines + 1] = locale('dps.hint_respawn_wait', math.floor(wait / 60), wait % 60)
                 else
-                    lines[#lines + 1] = '[E] Hold to respawn'
+                    lines[#lines + 1] = locale('dps.hint_respawn')
                 end
+            end
 
-                lib.showTextUI(table.concat(lines, '  \n'), { position = 'left-center' })
+            local text = table.concat(lines, '  \n')
+
+            -- Only redraw when the words change: once a second while the wait counts down.
+            if text ~= shown then
+                shown = text
+                lib.showTextUI(text, { position = 'left-center' })
             end
 
             Wait(500)

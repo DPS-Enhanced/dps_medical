@@ -5,7 +5,7 @@ name 'dps_medical'
 author 'DPS Enhanced. A port of qbx_medical by the Qbox Project.'
 description 'Health, injuries, bleeding, last stand and death for Qbox, with DPS illness and patient records. A port of qbx_medical.'
 repository 'https://github.com/DPS-Enhanced/dps_medical'
-version '0.5.1'
+version '0.6.0'
 license 'GPL-3.0-or-later'
 
 -- This resource takes the place of qbx_medical. Scripts that call exports.qbx_medical keep
@@ -34,6 +34,8 @@ client_scripts {
 }
 
 server_scripts {
+    -- clocks.lua first: main.lua calls the functions it defines.
+    'server/clocks.lua',
     'server/main.lua',
     'server/alerts.lua',
 }

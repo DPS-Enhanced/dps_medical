@@ -49,5 +49,20 @@
     "logs": {
         "death_log_title": "%s (%s) is dead",
         "death_log_message": "%s has killed %s with a **%s** (%s)"
+    },
+    "dps": {
+        "call_down": "Person down",
+        "call_unresponsive": "Person unresponsive",
+        "call_distress": "Distress call",
+        "distress_wait": "You already called for help. Try again in %d seconds.",
+        "distress_failed": "Your call could not be sent.",
+        "distress_sent": "Your call went out. Medics on duty: %d.",
+        "distress_sent_none": "Your call went out, but no medics are on duty.",
+        "respawn_wait": "You cannot respawn yet. %d seconds to go.",
+        "hint_call": "[%s] Call for help",
+        "hint_crawl": "[W] Hold to crawl",
+        "hint_turn": "[A] [D] Turn",
+        "hint_respawn": "[E] Hold to respawn",
+        "hint_respawn_wait": "Respawn in %d:%02d"
     }
 }

@@ -23,7 +23,11 @@ end
 
 RegisterNetEvent('QBCore:Server:OnPlayerLoaded', function()
 	local playerState = Player(source).state
-	playerState:set(DEATH_STATE_STATE_BAG, getDeathState(source), true)
+	local deathState = getDeathState(source)
+	-- Tell the server's clocks first, so that setting the state below is not taken for a
+	-- player's game getting up by itself. See server/clocks.lua.
+	ResetClocks(source, deathState)
+	playerState:set(DEATH_STATE_STATE_BAG, deathState, true)
 	playerState:set(BLEED_LEVEL_STATE_BAG, 0, true)
 	for bodyPartKey in pairs(sharedConfig.bodyParts) do
 		playerState:set(BODY_PART_STATE_BAG_PREFIX .. bodyPartKey, nil, true)
@@ -68,6 +72,8 @@ exports('ResetHungerAndThirst', resetHungerAndThirst)
 local function revivePlayer(player)
     resetHungerAndThirst(player)
     local target = type(player) == 'table' and player.PlayerData.source or player
+    -- The server is the one reviving them, so their game may now report "alive".
+    AuthoriseRise(target)
     TriggerClientEvent('qbx_medical:client:playerRevived', target)
 end
 
@@ -222,19 +228,53 @@ lib.addCommand('aheal', {
 	heal(args.id)
 end)
 
-lib.callback.register('qbx_medical:server:respawn', function(source)
-	if Player(source).state[DEATH_STATE_STATE_BAG] ~= sharedConfig.deathState.DEAD or respawning[source] then return false end
+---Respawns a dead player: moves them to the nearest respawn point and revives them there.
+---The caller has already decided that they may.
+---@param source Source
+---@return boolean respawned
+local function respawnPlayer(source)
+	if respawning[source] then return false end
 	local respawnToken = GetGameTimer()
 	respawning[source] = respawnToken
 	if not triggerEventHooks('respawn', {source = source}) then
 		respawning[source] = nil
 		return false
 	end
+
+	-- The server picks the place. The player's game moves them there, then they are revived a
+	-- moment later, once they have arrived.
+	local point = NearestRespawnPoint(source)
+	if point then
+		TriggerClientEvent('dps_medical:client:moveToRespawn', source, { x = point.x, y = point.y, z = point.z, w = point.w })
+	end
+	SetTimeout(point and 1500 or 0, function()
+		if GetPlayerName(source) then revivePlayer(source) end
+	end)
+
 	TriggerEvent('qbx_medical:server:playerRespawned', source)
 	SetTimeout(30000, function()
 		if respawning[source] == respawnToken then respawning[source] = nil end
 	end)
 	return true
+end
+
+---A dead player asks to respawn. The server holds the wait: a player's game cannot shorten it.
+---@return boolean respawned
+---@return integer? secondsLeft how long they still have to wait, when that is why it was refused
+lib.callback.register('qbx_medical:server:respawn', function(source)
+	local wait = SecondsUntilRespawn(source)
+	-- nil means the server does not have them down as dead.
+	if wait == nil then return false end
+	if wait > 0 then return false, wait end
+
+	return respawnPlayer(source)
+end)
+
+-- The server's clock says a player has been dead for the longest time allowed. See
+-- server/clocks.lua. A plain event, not a net event: a player's game cannot fire it.
+AddEventHandler('dps_medical:server:forceRespawn', function(source)
+	if type(source) ~= 'number' or not GetPlayerName(source) then return end
+	respawnPlayer(source)
 end)
 
 lib.callback.register('qbx_medical:server:log', function(_, event, message)
