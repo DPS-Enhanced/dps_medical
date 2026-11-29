@@ -38,6 +38,18 @@ return {
     laststandReviveInterval = 360,
     deathTime = 300,
 
+    -- Crawling while downed (in last stand). See client/crawl.lua.
+    crawl = {
+        enabled = true,
+        -- Seconds of last stand time each pull along the ground costs. Last stand already runs
+        -- down by 1 a second, and a pull takes about 0.8 seconds, so 0.5 makes a player who
+        -- crawls without stopping bleed out a little over one and a half times as fast.
+        -- 0 makes crawling free.
+        bleedSecondsPerPull = 0.5,
+        -- How fast A and D turn the player, in degrees a frame.
+        turnSpeed = 1.0,
+    },
+
     forceInjury = 35, -- Maximum amount of damage a player can take before limb damage & effects are forced to occur
     healthDamage = 5, -- Minimum damage done to health before checking for injuries
     maxInjuryChanceMulti = 3, -- Maximum chance of an injury from damage above healthDamage

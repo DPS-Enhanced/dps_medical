@@ -16,8 +16,23 @@ The illness, contagion, diagnostic tests and patient records come from
 Everything qbx_medical does: tracks health, armour, damage and injury effects, and handles
 bleeding, last stand, death and respawn. Admin commands: `/revive`, `/aheal`, `/kill`.
 
+**Crawling while downed.** A player in last stand can drag themselves along the ground with the
+movement keys: W and S to pull forward and back, A and D to turn. It is slow, and each pull costs
+a little of the time left before they bleed out. No crawling when cuffed, carried, in a vehicle or
+fully dead. Settings are under `crawl` in `config/client.lua`. The crawl uses the technique
+[rpemotes-reborn](https://github.com/alberttheprince/rpemotes-reborn) uses for its own.
+
+Other scripts read a player's injuries through
+[dps_core](https://github.com/DPS-Enhanced/dps_core) `GetInjuries`, not from this resource directly.
+
+The full plan is in
+[docs/medical-plan.md](https://github.com/DPS-Enhanced/dps-enhanced/blob/main/docs/medical-plan.md).
+
 ## What is being added
 
+- A distress call and an automatic alert to medics when a player goes down.
+- A medical bag that can be set down and shared.
+- The ambulance job: duty, vehicles, hospital beds and check in.
 - Illness: incubation, symptoms, contagion and immunity.
 - Diagnostic tests that give a finding for the medic to read.
 - A patient chart that follows the patient.
