@@ -1,45 +1,42 @@
 -- dps_medical: crawling while downed.
 --
--- A player in last stand can drag themselves along the ground with the movement keys. It is slow,
--- and every pull costs a little of the time they have left before they bleed out, so staying
--- still and waiting for a medic is a real choice.
+-- A player in last stand can drag themselves along the ground. HOLD the forward key to crawl,
+-- let go to stop. It is slow, and crawling uses up the time they have left before they bleed
+-- out faster than lying still does, so waiting for a medic is a real choice.
 --
 -- No crawling when cuffed, carried or escorted, in a vehicle, in water, or once fully dead.
 --
--- The movement is the base game's own crawl animation, played one pull at a time. The animation
--- carries the ped forward itself. The technique and the length of each pull are the ones
--- rpemotes-reborn uses for its crawl (GPL-3.0, https://github.com/alberttheprince/rpemotes-reborn).
+-- The movement is the base game's own injured crawl (the one wounded peds use). That animation
+-- carries the ped forward by itself for as long as it plays, so it must never be left running:
+-- while the key is up it is frozen at speed 0, which holds the player face down and still.
 
 local config = require 'config.client'
 local sharedConfig = require 'config.shared'
 
-local CRAWL_DICT <const> = 'move_crawl'
+local DICT <const> = 'move_injured_ground'
+local CLIP <const> = 'front_loop'
 
----One pull forward or back: the clip, and how long it runs in milliseconds.
-local PULL <const> = {
-    forward = { clip = 'onfront_fwd', time = 820 },
-    back = { clip = 'onfront_bwd', time = 780 },
-}
+-- Every control is disabled while downed, so the keys are read as disabled controls.
+local KEY_FORWARD <const>, KEY_LEFT <const>, KEY_RIGHT <const> = 32, 34, 35
 
--- Movement keys. Every control is disabled while downed, so these are read as disabled controls.
-local KEY_FORWARD <const>, KEY_BACK <const>, KEY_LEFT <const>, KEY_RIGHT <const> = 32, 33, 34, 35
+local active = false -- the crawl animation is on the ped (moving, or frozen in place)
+local moving = false -- the player is holding the key right now
 
-local pulling = false   -- a pull is playing right now
-local hasCrawled = false -- has crawled during this last stand, so rests face down from now on
-
----The pose a downed player rests in between pulls. Before the first pull this is nil and the
----normal last stand pose is used. After it, the player stays face down: flipping onto their back
----between every pull would look wrong.
----@return string? dict, string? clip
-function GetCrawlRestPose()
-    if not hasCrawled then return end
-    return 'move_injured_ground', 'front_loop'
+---@return boolean moving true while the player is dragging themselves along
+function IsCrawling()
+    return moving
 end
 
----Called when a last stand begins, so each one starts on the player's back again.
-function ResetCrawl()
-    pulling = false
-    hasCrawled = false
+---Takes the crawl animation off the ped. Safe to call at any time.
+function StopCrawl()
+    if not active then return end
+
+    active, moving = false, false
+    StopAnimTask(cache.ped, DICT, CLIP, 2.0)
+
+    if DeathState == sharedConfig.deathState.LAST_STAND then
+        LocalPlayer.state.invBusy = false
+    end
 end
 
 ---@return boolean
@@ -60,55 +57,56 @@ local function canCrawl()
     return true
 end
 
----@param direction 'forward' | 'back'
-local function pull(direction)
-    local step = PULL[direction]
-    local ped = cache.ped
-
-    pulling = true
-    hasCrawled = true
-    -- No inventory while dragging yourself along.
-    LocalPlayer.state.invBusy = true
-
-    -- Flag 2 holds the last frame, so there is no snap back to standing between pulls.
-    TaskPlayAnim(ped, CRAWL_DICT, step.clip, 8.0, -8.0, -1, 2, 0.0, false, false, false)
-
-    -- Each pull costs some of the time left before bleeding out.
-    LaststandTime = math.max(1, LaststandTime - config.crawl.bleedSecondsPerPull)
-
-    SetTimeout(step.time, function()
-        pulling = false
-        if DeathState == sharedConfig.deathState.LAST_STAND then
-            LocalPlayer.state.invBusy = false
-        end
-    end)
-end
-
----Runs every frame of a last stand. Reads the movement keys and plays a pull when one is asked for.
----@return boolean busy true while a pull is playing, so the caller leaves the animation alone
+---Runs every frame of a last stand.
+---@return boolean busy true while the crawl animation owns the ped, so the caller leaves the
+---normal downed pose alone
 function CrawlTick()
-    if pulling then
-        -- Turning is allowed mid-pull, so a player can steer.
-        local ped = cache.ped
-        if IsDisabledControlPressed(0, KEY_LEFT) then
-            SetEntityHeading(ped, GetEntityHeading(ped) + config.crawl.turnSpeed)
-        elseif IsDisabledControlPressed(0, KEY_RIGHT) then
-            SetEntityHeading(ped, GetEntityHeading(ped) - config.crawl.turnSpeed)
-        end
-        return true
-    end
-
-    local forward = IsDisabledControlPressed(0, KEY_FORWARD)
-    local back = not forward and IsDisabledControlPressed(0, KEY_BACK)
-
-    if not (forward or back) or not canCrawl() then return false end
-
-    if not HasAnimDictLoaded(CRAWL_DICT) then
-        -- Ask for it and try again next frame. Never wait here: this runs every frame.
-        RequestAnimDict(CRAWL_DICT)
+    if not canCrawl() then
+        StopCrawl()
         return false
     end
 
-    pull(forward and 'forward' or 'back')
+    local pressed = IsDisabledControlPressed(0, KEY_FORWARD)
+
+    -- Has not crawled yet and is not asking to: stay in the normal downed pose.
+    if not active and not pressed then return false end
+
+    if not HasAnimDictLoaded(DICT) then
+        -- Ask for it and try again next frame. Never wait here: this runs every frame.
+        RequestAnimDict(DICT)
+        return false
+    end
+
+    local ped = cache.ped
+
+    if not IsEntityPlayingAnim(ped, DICT, CLIP, 3) then
+        TaskPlayAnim(ped, DICT, CLIP, 4.0, -4.0, -1, 1, 0.0, false, false, false)
+    end
+
+    active = true
+
+    -- Speed 1 while the key is held, 0 the moment it is let go. At 0 the animation is frozen:
+    -- the player lies face down where they stopped and does not move.
+    SetEntityAnimSpeed(ped, DICT, CLIP, pressed and 1.0 or 0.0)
+
+    if pressed ~= moving then
+        moving = pressed
+        -- No inventory while dragging yourself along.
+        LocalPlayer.state.invBusy = pressed
+    end
+
+    if pressed then
+        local frame = GetFrameTime()
+
+        if IsDisabledControlPressed(0, KEY_LEFT) then
+            SetEntityHeading(ped, GetEntityHeading(ped) + config.crawl.turnSpeed * frame)
+        elseif IsDisabledControlPressed(0, KEY_RIGHT) then
+            SetEntityHeading(ped, GetEntityHeading(ped) - config.crawl.turnSpeed * frame)
+        end
+
+        -- Crawling costs some of the time left before bleeding out.
+        LaststandTime = math.max(1, LaststandTime - config.crawl.bleedPerSecond * frame)
+    end
+
     return true
 end
