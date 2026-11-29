@@ -78,9 +78,12 @@ The movement is the base game's own injured crawl, so other players see it with 
 
 - When a player goes down, a call goes to the medical dispatch board by itself.
 - If they then die, a second call goes out at top priority.
-- A downed player can send a distress call, once every 45 seconds. They are told how many medics
-  are on duty.
 - The call carries the street and a position for a waypoint.
+- A downed player is shown which keys they have.
+
+A key for the downed player to send a distress call themselves is built in and **off by
+default**. On DPS a downed player will call for help by reaching for their phone or shouting,
+which is planned. A server that wants the key can turn it on in the two config files.
 
 Calls go through [dps_core](https://github.com/DPS-Enhanced/dps_core), so they land on whatever
 dispatch board the server runs. This script never names a dispatch script.
@@ -109,14 +112,15 @@ It also works with the heal button in the txAdmin menu.
 |---|---|---|
 | W (hold) | Downed | Crawl |
 | A, D | Crawling | Turn |
-| G | Downed or dead | Call for help. Players can change this key in Settings, Key Bindings, FiveM. It is being replaced: see the plan. |
 | E (hold) | Dead | Respawn |
+
+There is no key to call for help by default. See "Calls to medics".
 
 ## Settings
 
 | File | What is in it |
 |---|---|
-| `config/client.lua` | Bleeding speed and damage, how long a player is downed and dead, how injuries are caused and by which weapons, crawling, the distress key |
+| `config/client.lua` | Bleeding speed and damage, how long a player is downed and dead, how injuries are caused and by which weapons, crawling, the key hint |
 | `config/server.lua` | Calls to medics: on or off, the wait between distress calls, how long a call stays on the board |
 | `config/shared.lua` | The body parts, the injury levels and the bleeding levels |
 
@@ -138,8 +142,8 @@ crawl = {
 -- config/server.lua
 alerts = {
     auto = true,                 -- a call when a player goes down, and again if they die
-    distress = true,             -- let a downed player call for help
-    distressCooldown = 45,       -- seconds between distress calls
+    distress = false,            -- a key for the downed player to call for help. Off by default.
+    distressCooldown = 45,       -- seconds between distress calls, when the key is on
     ttl = 600,                   -- seconds a call stays on the board
 },
 ```
