@@ -16,11 +16,11 @@ The illness, contagion, diagnostic tests and patient records come from
 Everything qbx_medical does: tracks health, armour, damage and injury effects, and handles
 bleeding, last stand, death and respawn. Admin commands: `/revive`, `/aheal`, `/kill`.
 
-**Crawling while downed.** A player in last stand can drag themselves along the ground with the
-movement keys: W and S to pull forward and back, A and D to turn. It is slow, and each pull costs
-a little of the time left before they bleed out. No crawling when cuffed, carried, in a vehicle or
-fully dead. Settings are under `crawl` in `config/client.lua`. The crawl uses the technique
-[rpemotes-reborn](https://github.com/alberttheprince/rpemotes-reborn) uses for its own.
+**Crawling while downed.** A player in last stand can drag themselves along the ground. Hold W
+to crawl and let go to stop. A and D turn while crawling. It is slow, and crawling uses up the
+time left before they bleed out faster than lying still. No crawling when cuffed, carried, in a
+vehicle or fully dead. Settings are under `crawl` in `config/client.lua`. The movement is the
+base game's own injured crawl.
 
 **Calls to medics.** When a player goes down, a call goes to the medical dispatch board by
 itself, and again if they die. A downed player can also press G to send a distress call, once

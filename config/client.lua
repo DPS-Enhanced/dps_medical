@@ -41,13 +41,12 @@ return {
     -- Crawling while downed (in last stand). See client/crawl.lua.
     crawl = {
         enabled = true,
-        -- Seconds of last stand time each pull along the ground costs. Last stand already runs
-        -- down by 1 a second, and a pull takes about 0.8 seconds, so 0.5 makes a player who
-        -- crawls without stopping bleed out a little over one and a half times as fast.
-        -- 0 makes crawling free.
-        bleedSecondsPerPull = 0.5,
-        -- How fast A and D turn the player, in degrees a frame.
-        turnSpeed = 1.0,
+        -- Extra seconds of last stand time used up for each second spent crawling. Last stand
+        -- already runs down by 1 a second, so 0.6 makes a player who is crawling bleed out a
+        -- little over one and a half times as fast as one lying still. 0 makes crawling free.
+        bleedPerSecond = 0.6,
+        -- How fast A and D turn the player while crawling, in degrees a second.
+        turnSpeed = 60.0,
     },
 
     -- Calling for help while downed. The rules for it are on the server, in config/server.lua.

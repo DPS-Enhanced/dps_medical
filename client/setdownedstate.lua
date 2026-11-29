@@ -17,12 +17,6 @@ local function playUnescortedLastStandAnimation()
         local dict = not isHandCuffed and LastStandDict or LastStandCuffedDict
         local anim = not isHandCuffed and LastStandAnim or LastStandCuffedAnim
 
-        -- A player who has crawled rests face down, not on their back. See client/crawl.lua.
-        if not isHandCuffed then
-            local crawlDict, crawlAnim = GetCrawlRestPose()
-            if crawlDict then dict, anim = crawlDict, crawlAnim end
-        end
-
         if not IsEntityPlayingAnim(cache.ped, dict, anim, 3) then
             lib.playAnim(cache.ped, dict, anim, 8.0, 1.0, -1, 1, 0, false, false, false)
         end

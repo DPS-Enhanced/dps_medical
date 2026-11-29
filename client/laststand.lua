@@ -74,10 +74,9 @@ function StartLastStand(attacker, weapon)
     lib.requestAnimDict(LastStandDict)
     lib.requestAnimDict('dead')
     lib.requestAnimDict('veh@low@front_ps@idle_duck')
-    -- The crawl pulls and the face-down rest pose. See client/crawl.lua.
-    lib.requestAnimDict('move_crawl')
+    -- The injured crawl. See client/crawl.lua.
     lib.requestAnimDict('move_injured_ground')
-    ResetCrawl()
+    StopCrawl()
     TriggerServerEvent('InteractSound_SV:PlayOnSource', 'demo', 0.1)
     LaststandTime = config.laststandReviveInterval
     ResurrectPlayer()
@@ -96,12 +95,14 @@ function StartLastStand(attacker, weapon)
     CreateThread(function()
         while DeathState == sharedConfig.deathState.LAST_STAND do
             DisableControls()
-            -- While a crawl pull is playing, leave the animation alone.
+            -- While the crawl owns the ped (moving, or stopped face down), leave the pose alone.
             if not CrawlTick() then
                 PlayLastStandAnimation()
             end
             Wait(0)
         end
+        -- Revived or dead: the crawl must not carry on into the next state.
+        StopCrawl()
         startLastStandLock = false
     end)
 end
