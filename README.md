@@ -22,6 +22,12 @@ time left before they bleed out faster than lying still. No crawling when cuffed
 vehicle or fully dead. Settings are under `crawl` in `config/client.lua`. The movement is the
 base game's own injured crawl.
 
+**Calls to medics.** When a player goes down, a call goes to the medical dispatch board by
+itself, and again if they die. A downed player can also press G to send a distress call, once
+every 45 seconds. Calls go through [dps_core](https://github.com/DPS-Enhanced/dps_core), so they
+land on whatever dispatch board the server runs. The server checks that the player really is
+down and takes their position from its own records. Settings are in `config/server.lua`.
+
 Other scripts read a player's injuries through
 [dps_core](https://github.com/DPS-Enhanced/dps_core) `GetInjuries`, not from this resource directly.
 
@@ -30,7 +36,6 @@ The full plan is in
 
 ## What is being added
 
-- A distress call and an automatic alert to medics when a player goes down.
 - A medical bag that can be set down and shared.
 - The ambulance job: duty, vehicles, hospital beds and check in.
 - Illness: incubation, symptoms, contagion and immunity.
