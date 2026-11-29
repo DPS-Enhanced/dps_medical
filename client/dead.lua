@@ -61,7 +61,11 @@ function RespawnWait()
     return math.max(0, math.ceil(sharedConfig.timers.respawnAllowed - elapsed))
 end
 
-local function respawn()
+---Asks the server to respawn this player. The server holds the wait and may say no.
+---Used by the respawn key in client/distress.lua, and below when the time runs out.
+function TryRespawn()
+    if DeathState ~= sharedConfig.deathState.DEAD or not allowRespawn then return end
+
     local success, secondsLeft = lib.callback.await('qbx_medical:server:respawn')
     if not success then
         if secondsLeft and secondsLeft > 0 then
@@ -76,28 +80,14 @@ local function respawn()
     plyState.invBusy = false
 end
 
----Allow player to respawn
+---Counts down a dead player's time. Respawning by choice is on a key: see client/distress.lua.
+---When the time runs out, this asks for the respawn itself.
 function CheckForRespawn()
-    RespawnHoldTime = 5
+    RespawnHoldTime = 0
     while DeathState == sharedConfig.deathState.DEAD do
-        if IsControlPressed(0, 38) and RespawnHoldTime <= 1 and allowRespawn and RespawnWait() == 0 then
-            respawn()
-            -- The server may still say no. If it does, carry on waiting.
-            if DeathState ~= sharedConfig.deathState.DEAD then return end
-            RespawnHoldTime = 5
-        end
-        if IsControlPressed(0, 38) then
-            RespawnHoldTime -= 1
-        end
-        if IsControlReleased(0, 38) then
-            RespawnHoldTime = 5
-        end
-        if RespawnHoldTime <= 0 then
-            RespawnHoldTime = 0
-        end
         DeathTime = math.max(0, DeathTime - 1)
         if DeathTime <= 0 and allowRespawn then
-            respawn()
+            TryRespawn()
             if DeathState ~= sharedConfig.deathState.DEAD then return end
             -- Refused. The server will respawn this player itself when its own clock runs out.
             Wait(4000)

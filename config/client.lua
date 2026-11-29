@@ -52,13 +52,14 @@ return {
         turnSpeed = 60.0,
     },
 
-    -- Calling for help while downed. The rules for it are on the server, in config/server.lua.
-    distress = {
-        -- A key a downed player can press to call medics. OFF by default: '' means no key.
-        -- The automatic call when a player goes down does not need it. To turn the key on, put
-        -- a key name here, for example 'H', and set alerts.distress = true in config/server.lua.
-        key = '',
-        -- Show the downed player which keys they have.
+    -- The keys a downed or dead player has. Each must be HELD, so none happens by accident.
+    -- Players can change them in Settings, Key Bindings, FiveM. Put '' to leave one out.
+    downedKeys = {
+        call = 'E',     -- call EMS, while downed or dead. Also needs alerts.distress in config/server.lua.
+        giveUp = 'G',   -- stop waiting and die, while downed
+        respawn = 'R',  -- wake up at a hospital, while dead and once the wait is over
+        holdMs = 1500,  -- how long a key must be held, in milliseconds
+        -- Show the player their state, the time they have, and these keys.
         hint = true,
     },
 

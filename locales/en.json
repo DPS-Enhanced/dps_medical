@@ -59,10 +59,14 @@
         "distress_sent": "Your call went out. Medics on duty: %d.",
         "distress_sent_none": "Your call went out, but no medics are on duty.",
         "respawn_wait": "You cannot respawn yet. %d seconds to go.",
-        "hint_call": "[%s] Call for help",
-        "hint_crawl": "[W] Hold to crawl",
-        "hint_turn": "[A] [D] Turn",
-        "hint_respawn": "[E] Hold to respawn",
-        "hint_respawn_wait": "Respawn in %d:%02d"
+        "gave_up": "You stopped fighting.",
+        "hint_down": "YOU ARE DOWN. Bleeding out in %d:%02d",
+        "hint_dead": "YOU ARE DEAD",
+        "hint_call": "[%s] Hold to call EMS",
+        "hint_giveup": "[%s] Hold to give up",
+        "hint_crawl": "[W] Hold to crawl, [A] [D] turn",
+        "hint_respawn": "[%s] Hold to respawn",
+        "hint_respawn_wait": "Respawn in %d:%02d",
+        "hint_holding": "Keep holding..."
     }
 }
