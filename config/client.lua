@@ -51,9 +51,10 @@ return {
 
     -- Calling for help while downed. The rules for it are on the server, in config/server.lua.
     distress = {
-        -- The key a downed player presses to call medics. Players can change it in
-        -- Settings, Key Bindings, FiveM.
-        key = 'G',
+        -- A key a downed player can press to call medics. OFF by default: '' means no key.
+        -- The automatic call when a player goes down does not need it. To turn the key on, put
+        -- a key name here, for example 'H', and set alerts.distress = true in config/server.lua.
+        key = '',
         -- Show the downed player which keys they have.
         hint = true,
     },
