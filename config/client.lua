@@ -15,6 +15,9 @@ local weaponClasses = { -- Define gta weapon classe numbers
     NONE = 13,
 }
 
+-- The clocks are kept by the server. Change them in config/shared.lua, not here.
+local timers = require 'config.shared'.timers
+
 return {
     weaponClasses = weaponClasses,
     fadeOutTimer = 2, -- How many bleed ticks occur before fadeout happens
@@ -35,8 +38,8 @@ return {
         running = 50,
         walking = 15,
     },
-    laststandReviveInterval = 360,
-    deathTime = 300,
+    laststandReviveInterval = timers.lastStand, -- seconds downed before death. Set in config/shared.lua.
+    deathTime = timers.respawnForced, -- seconds dead before a forced respawn. Set in config/shared.lua.
 
     -- Crawling while downed (in last stand). See client/crawl.lua.
     crawl = {

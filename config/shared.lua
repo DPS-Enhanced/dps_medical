@@ -64,4 +64,15 @@ return {
         LAST_STAND = 2,
         DEAD = 3,
     },
+
+    -- The clocks, in seconds. The SERVER keeps these. A player's game shows them and cannot
+    -- change them. They are here, in the shared file, so both sides read the same numbers.
+    timers = {
+        -- How long a downed player has before they die.
+        lastStand = 360,
+        -- How long a dead player must wait before they may respawn.
+        respawnAllowed = 180,
+        -- How long a dead player may stay dead before they are respawned by the server.
+        respawnForced = 600,
+    },
 }
