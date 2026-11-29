@@ -50,6 +50,15 @@ return {
         turnSpeed = 1.0,
     },
 
+    -- Calling for help while downed. The rules for it are on the server, in config/server.lua.
+    distress = {
+        -- The key a downed player presses to call medics. Players can change it in
+        -- Settings, Key Bindings, FiveM.
+        key = 'G',
+        -- Show the downed player which keys they have.
+        hint = true,
+    },
+
     forceInjury = 35, -- Maximum amount of damage a player can take before limb damage & effects are forced to occur
     healthDamage = 5, -- Minimum damage done to health before checking for injuries
     maxInjuryChanceMulti = 3, -- Maximum chance of an injury from damage above healthDamage
