@@ -100,11 +100,8 @@ The movement is the base game's own injured crawl, so other players see it with 
   before it reaches a screen.
 - A player who keeps going down and getting up cannot fill the board: there is a wait of 30
   seconds between automatic calls for one player.
-- A downed player is shown which keys they have.
-
-A key for the downed player to send a distress call themselves is built in and **off by
-default**. On DPS a downed player will call for help by reaching for their phone or shouting,
-which is planned. A server that wants the key can turn it on in the two config files.
+- A downed or dead player can also call EMS themselves by holding a key, once every 45
+  seconds. They are told how many medics are on duty.
 
 Calls go through [dps_core](https://github.com/DPS-Enhanced/dps_core), so they land on whatever
 dispatch board the server runs. This script never names a dispatch script.
@@ -129,20 +126,36 @@ It also works with the heal button in the txAdmin menu.
 
 ## Keys
 
+The keys most players already know from other servers. The three actions have to be **held** for
+a second and a half, so none of them happens by accident.
+
 | Key | When | What it does |
 |---|---|---|
+| **E** (hold) | Downed or dead | Call EMS |
+| **G** (hold) | Downed | Give up: stop waiting and die |
+| **R** (hold) | Dead, once the wait is over | Respawn at the nearest hospital |
 | W (hold) | Downed | Crawl |
 | A, D | Crawling | Turn |
-| E (hold) | Dead, once the wait is over | Respawn |
 
-There is no key to call for help by default. See "Calls to medics".
+A player can change E, G and R in Settings, Key Bindings, FiveM. A server can change the
+defaults, or leave one out, in `config/client.lua` under `downedKeys`.
+
+### What the player is shown
+
+A box at the left of the screen, for as long as they are down:
+
+- **Downed:** "YOU ARE DOWN", the time left before they bleed out, and their keys.
+- **Dead:** "YOU ARE DEAD", their keys, and the time left before they may respawn. When the wait
+  is over it changes to the respawn key.
+
+This is the plain version. A full downed screen, with no box, is planned.
 
 ## Settings
 
 | File | What is in it |
 |---|---|
 | `config/shared.lua` | **The clocks.** Also the body parts, the injury levels and the bleeding levels. |
-| `config/client.lua` | Bleeding speed and damage, how injuries are caused and by which weapons, crawling, the key hint |
+| `config/client.lua` | Bleeding speed and damage, how injuries are caused and by which weapons, crawling, the keys for a downed player |
 | `config/server.lua` | Calls to medics, and the respawn points |
 
 The settings most often changed:
@@ -163,14 +176,22 @@ crawl = {
     bleedPerSecond = 0.6,        -- extra time used up for each second of crawling. 0 makes it free.
     turnSpeed = 60.0,            -- degrees a second
 },
+
+downedKeys = {
+    call = 'E',                  -- call EMS
+    giveUp = 'G',                -- give up while downed
+    respawn = 'R',               -- respawn once the wait is over
+    holdMs = 1500,               -- how long a key must be held
+    hint = true,                 -- show the player their state, time and keys
+},
 ```
 
 ```lua
 -- config/server.lua
 alerts = {
     auto = true,                 -- a call when a player goes down, and again if they die
-    distress = false,            -- a key for the downed player to call for help. Off by default.
-    distressCooldown = 45,       -- seconds between distress calls, when the key is on
+    distress = true,             -- let a downed or dead player call EMS with a key
+    distressCooldown = 45,       -- seconds between their calls
     ttl = 600,                   -- seconds a call stays on the board
     minGap = 30,                 -- least seconds between automatic calls for one player
 },

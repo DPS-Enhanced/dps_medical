@@ -1,18 +1,26 @@
--- dps_medical: calling for help while downed.
+-- dps_medical: what a downed or dead player can do, and what they are shown.
 --
--- Tells the server when this player goes down or dies, so medics get a call by itself, and shows
--- the downed player which keys they have. The server checks everything (see server/alerts.lua).
--- This file only asks.
+-- Three keys, each held for a moment so none of them happens by accident:
 --
--- A key to send a distress call is here too, and is OFF unless config.distress.key is set. The
--- plan is for a downed player to call for help by reaching for their phone or shouting, not by
--- pressing a key.
+--   call      call EMS                      while downed or dead
+--   give up   stop waiting and die          while downed
+--   respawn   wake up at a hospital         while dead, once the wait is over
+--
+-- This file only asks. The server checks every one of them: that the player really is down,
+-- how often they may call, and whether the respawn wait is over (see server/alerts.lua and
+-- server/clocks.lua). Giving up only ever makes things worse for the player who does it, so it
+-- needs no check.
+--
+-- It also tells the server when this player goes down or dies, so medics get a call by itself.
 
 local config = require 'config.client'
 local sharedConfig = require 'config.shared'
 
 local ALIVE <const> = sharedConfig.deathState.ALIVE
 local LAST_STAND <const> = sharedConfig.deathState.LAST_STAND
+local DEAD <const> = sharedConfig.deathState.DEAD
+
+local keys = config.downedKeys
 
 ---The street and area the player is in, for a medic to read. The server takes the real position
 ---from its own copy of the player, so this is words and nothing more.
@@ -26,15 +34,113 @@ local function whereAmI()
     return ('%s, %s'):format(street, area)
 end
 
----The distress key, or nil when there is none. An empty or missing setting means no key.
----@type string?
-local distressKey = type(config.distress.key) == 'string' and config.distress.key ~= '' and config.distress.key or nil
+-- ---------------------------------------------------------------------------------------------
+-- The three actions
+-- ---------------------------------------------------------------------------------------------
+
+local function callEms()
+    if DeathState == ALIVE then return end
+    TriggerServerEvent('dps_medical:server:distress', whereAmI())
+end
+
+local function giveUp()
+    if DeathState ~= LAST_STAND then return end
+
+    exports.qbx_core:Notify(locale('dps.gave_up'), 'error')
+    StopCrawl()
+    EndLastStand()
+    DeathTime = config.deathTime
+    OnDeath()
+end
+
+local function respawn()
+    if DeathState ~= DEAD then return end
+
+    local wait = RespawnWait()
+    if wait > 0 then
+        return exports.qbx_core:Notify(locale('dps.respawn_wait', wait), 'error')
+    end
+
+    TryRespawn()
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Keys that must be held
+-- ---------------------------------------------------------------------------------------------
+
+---@type string? the action whose key is being held right now, shown in the hint
+local holding
+
+---Binds a key that does something only after it has been held for a moment.
+---@param name string
+---@param description string
+---@param key string? no key, or '', leaves the action unbound
+---@param allowed fun(): boolean is this action open to the player right now
+---@param action fun()
+local function holdKey(name, description, key, allowed, action)
+    if type(key) ~= 'string' or key == '' then return end
+
+    local pressedAt
+
+    lib.addKeybind({
+        name = 'dps_medical_' .. name,
+        description = description,
+        defaultKey = key,
+        onPressed = function()
+            if not allowed() then return end
+
+            local mine = GetGameTimer()
+            pressedAt = mine
+            holding = name
+
+            CreateThread(function()
+                Wait(keys.holdMs)
+                -- Still the same press, and still allowed: do it.
+                if pressedAt ~= mine then return end
+                pressedAt = nil
+                if holding == name then holding = nil end
+                if allowed() then action() end
+            end)
+        end,
+        onReleased = function()
+            pressedAt = nil
+            if holding == name then holding = nil end
+        end,
+    })
+end
+
+holdKey('call', 'Medical: call EMS while downed (hold)', keys.call,
+    function() return DeathState ~= ALIVE end, callEms)
+
+holdKey('giveup', 'Medical: give up while downed (hold)', keys.giveUp,
+    function() return DeathState == LAST_STAND end, giveUp)
+
+holdKey('respawn', 'Medical: respawn once the wait is over (hold)', keys.respawn,
+    function() return DeathState == DEAD end, respawn)
+
+-- ---------------------------------------------------------------------------------------------
+-- What the player is shown
+-- ---------------------------------------------------------------------------------------------
+
+---@param seconds number
+---@return integer minutes, integer seconds
+local function clock(seconds)
+    seconds = math.max(0, math.ceil(seconds))
+    return seconds // 60, seconds % 60
+end
+
+---@param key string?
+---@return boolean
+local function bound(key)
+    return type(key) == 'string' and key ~= ''
+end
 
 local hintShown = false
 
----Shows the keys a downed player has, and takes the hint away once they are back up.
+---Shows a downed or dead player their state, the time they have, and their keys. It goes away
+---once they are back up.
 local function showHint()
-    if not config.distress.hint or hintShown then return end
+    if not keys.hint or hintShown then return end
     hintShown = true
 
     CreateThread(function()
@@ -43,33 +149,35 @@ local function showHint()
         while DeathState ~= ALIVE do
             local lines = {}
 
-            if distressKey then
-                lines[#lines + 1] = locale('dps.hint_call', distressKey)
-            end
-
             if DeathState == LAST_STAND then
+                lines[#lines + 1] = locale('dps.hint_down', clock(LaststandTime))
+                if bound(keys.call) then lines[#lines + 1] = locale('dps.hint_call', keys.call) end
+                if bound(keys.giveUp) then lines[#lines + 1] = locale('dps.hint_giveup', keys.giveUp) end
                 lines[#lines + 1] = locale('dps.hint_crawl')
-                lines[#lines + 1] = locale('dps.hint_turn')
             else
-                -- The server holds the wait. This shows the player how long is left.
                 local wait = RespawnWait()
 
+                lines[#lines + 1] = locale('dps.hint_dead')
+                if bound(keys.call) then lines[#lines + 1] = locale('dps.hint_call', keys.call) end
+
                 if wait > 0 then
-                    lines[#lines + 1] = locale('dps.hint_respawn_wait', math.floor(wait / 60), wait % 60)
-                else
-                    lines[#lines + 1] = locale('dps.hint_respawn')
+                    lines[#lines + 1] = locale('dps.hint_respawn_wait', clock(wait))
+                elseif bound(keys.respawn) then
+                    lines[#lines + 1] = locale('dps.hint_respawn', keys.respawn)
                 end
             end
 
+            if holding then lines[#lines + 1] = locale('dps.hint_holding') end
+
             local text = table.concat(lines, '  \n')
 
-            -- Only redraw when the words change: once a second while the wait counts down.
+            -- Only redraw when the words change: once a second while a clock counts down.
             if text ~= shown then
                 shown = text
                 lib.showTextUI(text, { position = 'left-center' })
             end
 
-            Wait(500)
+            Wait(250)
         end
 
         lib.hideTextUI()
@@ -86,15 +194,3 @@ AddEventHandler('qbx_medical:client:onPlayerDied', function()
     TriggerServerEvent('dps_medical:server:downed', whereAmI())
     showHint()
 end)
-
-if distressKey then
-    lib.addKeybind({
-        name = 'dps_medical_distress',
-        description = 'Medical: call for help while downed',
-        defaultKey = distressKey,
-        onPressed = function()
-            if DeathState == ALIVE then return end
-            TriggerServerEvent('dps_medical:server:distress', whereAmI())
-        end,
-    })
-end

@@ -5,9 +5,9 @@ return {
         -- Send a call by itself when a player goes down, and again if they then die.
         auto = true,
 
-        -- Let a downed player send a distress call with a key. OFF by default. The key itself is
-        -- set in config/client.lua, and both have to be on.
-        distress = false,
+        -- Let a downed or dead player call EMS with a key. The key itself is set in
+        -- config/client.lua, under downedKeys.
+        distress = true,
         -- Seconds a player must wait between distress calls.
         distressCooldown = 45,
 
