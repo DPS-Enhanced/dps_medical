@@ -247,6 +247,14 @@ script written for it works unchanged.
 
 Events it fires when a player goes down, dies or is revived keep their `qbx_medical:` names.
 
+## With the DPS HUD
+
+While a player is down or dead, [dps_hud](https://github.com/DPS-Enhanced/dps_hud) steps back.
+Its dials, readouts and job tracker are hidden so these prompts have the screen. They are hidden,
+not cleared: a job is not over because you were shot. When the player gets up it all comes back.
+
+The key hints a downed player sees are drawn by `ox_lib` in the DPS look.
+
 ## Known limits
 
 - **A medic cannot yet treat another player.** Only the staff commands revive and heal. That
