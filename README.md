@@ -36,9 +36,10 @@ A hit lands on a body part, and that part is hurt. Each has four levels, from so
 
 Injuries change how the character behaves:
 
-- **A hurt leg, foot, lower body or spine** makes the player limp, and they can stumble and fall
-  when they walk or run.
-- **A hurt arm** can make them drop or lose control of a weapon.
+- **Any injury** slows the player a little. The worse it is, the slower.
+- **A hurt leg, foot, lower body or spine** makes the player limp. With a hurt leg or foot they
+  can also stumble and fall when they walk or run.
+- **A hurt arm or hand** can stop them firing or aiming a weapon for a moment.
 - **A bad head injury** can make them black out for a moment.
 - Small injuries heal with basic care. Serious ones stay.
 
@@ -47,9 +48,9 @@ Which weapons always cause an injury, and which are light or heavy, is set by we
 
 ### Bleeding
 
-Four levels of bleeding. A bleed takes health over time, gets worse if it is left, and gets worse
-faster if the player keeps walking or running. A heavy bleed makes the screen fade and can make
-the player black out.
+Four levels of bleeding. A bleed takes health over time and gets worse if it is left. A heavy
+bleed gets worse faster if the player keeps walking or running. Any bleed makes the screen fade
+now and then, and can make the player black out.
 
 ### Three states
 
@@ -243,7 +244,7 @@ script written for it works unchanged.
 | Side | Exports |
 |---|---|
 | Server | `Revive`, `Heal`, `HealPartially`, `GetPlayerStatus`, `ResetHungerAndThirst` |
-| Client | `IsDead`, `IsLaststand`, `GetDeathTime`, `GetLaststandTime`, `KillPlayer`, `StartLastStand`, `AllowRespawn`, `DisableRespawn`, `MakePedLimp`, `RemoveBleed`, `EnableBleeding`, `DisableBleeding`, `EnableDamageEffects`, `DisableDamageEffects`, `MakePlayerBlackout`, `MakePlayerFadeOut`, `SendBleedAlert`, `PlayDeadAnimation` |
+| Client | `IsDead`, `IsLaststand`, `GetDeathTime`, `GetLaststandTime`, `IncrementDeathTime`, `IncrementLaststandTime`, `GetRespawnHoldTimeDeprecated`, `KillPlayer`, `StartLastStand`, `AllowRespawn`, `DisableRespawn`, `MakePedLimp`, `RemoveBleed`, `EnableBleeding`, `DisableBleeding`, `EnableDamageEffects`, `DisableDamageEffects`, `MakePlayerBlackout`, `MakePlayerFadeOut`, `SendBleedAlert`, `PlayDeadAnimation` |
 
 Events it fires when a player goes down, dies or is revived keep their `qbx_medical:` names.
 
@@ -264,8 +265,8 @@ The key hints a downed player sees are drawn by `ox_lib` in the DPS look.
   goes down are still reported by their game, as in the Qbox original. A changed game that never
   reports going down is not caught. Closing that means the server tracking damage itself.
 - **Respawning is free** and keeps the player's items. Hospital bills come with the ambulance job.
-- **Nothing on screen tells a player they are down**, beyond a hint listing their keys. The downed
-  flow stage replaces that.
+- **There is no full downed screen yet.** A player sees only the box with their state, the time
+  left and their keys. The downed flow stage replaces that.
 
 ## The other DPS Enhanced resources
 
