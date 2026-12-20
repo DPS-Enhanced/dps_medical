@@ -3,7 +3,7 @@ game 'gta5'
 
 name 'dps_medical'
 author 'DPS Enhanced. A port of qbx_medical by the Qbox Project.'
-description 'Health, injuries, bleeding, last stand and death for Qbox, with DPS illness and patient records. A port of qbx_medical.'
+description 'Health, injuries, bleeding, last stand and death for Qbox, with crawling while downed and calls to medics. A port of qbx_medical.'
 repository 'https://github.com/DPS-Enhanced/dps_medical'
 version '0.7.0'
 license 'GPL-3.0-or-later'
